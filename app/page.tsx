@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import {
   Activity, CalendarClock, ClipboardList, Search, RefreshCw, ShieldCheck,
-  FileText, Building2, Users, CircleAlert, FileDown, FileSpreadsheet
+  FileText, Building2, Users, CircleAlert, FileDown
 } from "lucide-react";
 
 type Designacao = {
@@ -187,46 +187,6 @@ export default function Home() {
     [contratos, categoria, filtroTipo, filtroSit]
   );
 
-  const exportarExcel = useCallback(() => {
-    const cabecalhos = [
-      "Contrato", "Empresa", "Categoria", "Tipo", "Objeto", "Valor contratado",
-      "Militares designados e funções", "Boletim Interno", "Início da vigência",
-      "Vencimento", "Dias restantes", "Situação"
-    ];
-    const linhas = filtrados.map(c => {
-      const designacoes = c.designacoes?.length ? c.designacoes : [null];
-      return designacoes.map((d, index) => [
-        numeroContrato(c),
-        c.razao_social || "Empresa não identificada",
-        c.categoria || "",
-        tipoNome(c.tipo_contrato || c.natureza),
-        c.objeto || "",
-        c.valor_contratado ?? "",
-        d ? `${nomeDesignacao(d)} — ${responsabilidade(d)}${d.funcao ? ` ${d.funcao}` : ""}${d.om_setor ? ` · ${d.om_setor}` : ""}` : "Não há designações informadas",
-        d ? dadosBI(d) : "",
-        dataBR(c.inicio_vigencia),
-        dataBR(c.fim_vigencia),
-        c.dias_restantes ?? "",
-        situacao(c),
-      ]);
-    });
-    const tabela = `
-      <html><head><meta charset="UTF-8"></head><body>
-      <table border="1">
-        <thead><tr>${cabecalhos.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
-        <tbody>${linhas.map(row => `<tr>${row.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`).join("")}</tbody>
-      </table></body></html>`;
-    const blob = new Blob(["\uFEFF", tabela], { type: "application/vnd.ms-excel;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `contratos-esfcex-${new Date().toISOString().slice(0, 10)}.xls`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, [filtrados]);
-
   const exportarPDF = useCallback(() => {
     // Imprime somente a tabela de contratos, sem os demais elementos da página.
     const tabelaOriginal = document.querySelector<HTMLTableElement>(".contractsTable");
@@ -261,7 +221,7 @@ export default function Home() {
               color: #172033;
               background: #fff;
               font-family: Arial, Helvetica, sans-serif;
-              font-size: 9pt;
+              font-size: 6.5pt;
             }
             h1 {
               margin: 0 0 12px;
@@ -274,17 +234,47 @@ export default function Home() {
             table {
               width: 100%;
               border-collapse: collapse;
-              table-layout: auto;
+              table-layout: fixed;
+              font-size: 6.5pt;
             }
+            /* Larguras equilibradas para impedir que campos curtos sejam fragmentados. */
+            th:nth-child(1), td:nth-child(1) { width: 9%; }
+            th:nth-child(2), td:nth-child(2) { width: 16%; }
+            th:nth-child(3), td:nth-child(3) { width: 7%; }
+            th:nth-child(4), td:nth-child(4) { width: 6%; }
+            th:nth-child(5), td:nth-child(5) { width: 18%; }
+            th:nth-child(6), td:nth-child(6) { width: 21%; }
+            th:nth-child(7), td:nth-child(7) { width: 5%; }
+            th:nth-child(8), td:nth-child(8) { width: 6%; }
+            th:nth-child(9), td:nth-child(9) { width: 6%; }
+            th:nth-child(10), td:nth-child(10) { width: 6%; }
+
             thead { display: table-header-group; }
             tr { break-inside: avoid; page-break-inside: avoid; }
             th, td {
-              padding: 6px 5px;
+              padding: 3px 3px;
               border: 1px solid #aab3c0;
               text-align: left;
               vertical-align: top;
-              overflow-wrap: anywhere;
+              overflow-wrap: normal;
+              word-break: normal;
+              hyphens: none;
               white-space: normal;
+              font-size: 6.5pt;
+              line-height: 1.12;
+            }
+            /* Valores que devem permanecer inteiros em uma única linha. */
+            th:nth-child(1), td:nth-child(1),
+            th:nth-child(4), td:nth-child(4),
+            th:nth-child(7), td:nth-child(7),
+            th:nth-child(8), td:nth-child(8),
+            th:nth-child(9), td:nth-child(9),
+            th:nth-child(10), td:nth-child(10) {
+              white-space: nowrap;
+            }
+            /* Texto longo quebra somente nos espaços, sem dividir palavras ao meio. */
+            td:nth-child(2), td:nth-child(3), td:nth-child(5), td:nth-child(6) {
+              overflow-wrap: break-word;
             }
             th {
               background: #e9eef5 !important;
@@ -293,13 +283,13 @@ export default function Home() {
               print-color-adjust: exact;
               -webkit-print-color-adjust: exact;
             }
-            .staffEntry { margin: 0 0 5px; }
+            .staffEntry { margin: 0 0 4px; font-size: 6.5pt; line-height: 1.15; }
             .staffEntry:last-child { margin-bottom: 0; }
             .staffEntry strong, .staffEntry span, .staffEntry small {
               display: block;
               margin: 0 0 2px;
             }
-            .value { display: block; margin-top: 3px; }
+            .value { display: block; margin-top: 2px; font-size: 6.5pt; }
             .type, .status, .days {
               color: #172033 !important;
               background: transparent !important;
@@ -382,9 +372,8 @@ export default function Home() {
       <section className="panel">
         <div className="panelHead">
           <div><h2>Contratos administrativos</h2><p>Consulte os instrumentos, prazos de vigência e responsáveis designados.</p></div>
-          <div className="panelActions">
+          <div className="panelActions" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, flexWrap: "nowrap" }}>
             <button className="refresh exportButton" onClick={exportarPDF} disabled={carregando || !!erro}><FileDown size={16} /> Exportar PDF</button>
-            <button className="refresh exportButton" onClick={exportarExcel} disabled={carregando || !!erro}><FileSpreadsheet size={16} /> Exportar .xls</button>
             <button className="refresh" onClick={() => carregar(busca)} disabled={carregando}><RefreshCw size={16} /> Atualizar</button>
           </div>
         </div>
@@ -439,7 +428,13 @@ export default function Home() {
         <div className="tableFoot"><span>Exibindo {filtrados.length} de {contratos.length} contratos retornados.</span><span>Pesquisa por CNPJ disponível; o número não é exibido na tabela.</span></div>
       </section>
 
-      <footer><span>ESFCEx · Sistema de Controle e Gestão de Contratos</span><span>Supabase · {atualizado ? `Atualizado em ${atualizado.toLocaleString("pt-BR")}` : "Aguardando atualização"}</span></footer>
+      <footer>
+        <span>ESFCEx · Sistema de Controle e Gestão de Contratos</span>
+        <span>Supabase · {atualizado ? `Atualizado em ${atualizado.toLocaleString("pt-BR")}` : "Aguardando atualização"}</span>
+        <span style={{ flexBasis: "100%", textAlign: "center", marginTop: 8 }}>
+          Elaborado e criado pelo 1º Sgt RAPHAEL DE OLIVEIRA LINS - SALC (ESFCEx)
+        </span>
+      </footer>
     </main>
   );
 }
