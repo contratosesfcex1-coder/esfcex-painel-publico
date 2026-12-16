@@ -31,7 +31,7 @@ body::before{
   z-index:-1;
   background:
     linear-gradient(rgba(244,246,249,.82),rgba(244,246,249,.82)),
-    url('/patio-esfcex.webp');
+    url('/patio-esfcex.png');
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;
