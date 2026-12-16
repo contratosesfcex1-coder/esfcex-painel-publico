@@ -228,14 +228,134 @@ export default function Home() {
   }, [filtrados]);
 
   const exportarPDF = useCallback(() => {
-    window.print();
+    // Imprime somente a tabela de contratos, sem os demais elementos da página.
+    const tabelaOriginal = document.querySelector<HTMLTableElement>(".contractsTable");
+    if (!tabelaOriginal) {
+      window.alert("Não foi possível localizar a tabela de contratos.");
+      return;
+    }
+
+    const janelaImpressao = window.open("", "_blank");
+    if (!janelaImpressao) {
+      window.alert("O navegador bloqueou a janela de exportação. Permita pop-ups para este site e tente novamente.");
+      return;
+    }
+
+    janelaImpressao.opener = null;
+    const titulo = "CONTRATOS ADMINISTRATIVOS — ESFCEx";
+    const tabelaHTML = tabelaOriginal.outerHTML;
+
+    janelaImpressao.document.open();
+    janelaImpressao.document.write(`<!doctype html>
+      <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>${escapeHtml(titulo)}</title>
+          <style>
+            @page { size: A3 landscape; margin: 10mm; }
+            * { box-sizing: border-box; }
+            body {
+              margin: 0;
+              padding: 0;
+              color: #172033;
+              background: #fff;
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 9pt;
+            }
+            h1 {
+              margin: 0 0 12px;
+              padding-bottom: 8px;
+              border-bottom: 2px solid #263b59;
+              color: #172033;
+              font-size: 15pt;
+              text-align: center;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: auto;
+            }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; page-break-inside: avoid; }
+            th, td {
+              padding: 6px 5px;
+              border: 1px solid #aab3c0;
+              text-align: left;
+              vertical-align: top;
+              overflow-wrap: anywhere;
+              white-space: normal;
+            }
+            th {
+              background: #e9eef5 !important;
+              color: #172033;
+              font-weight: 700;
+              print-color-adjust: exact;
+              -webkit-print-color-adjust: exact;
+            }
+            .staffEntry { margin: 0 0 5px; }
+            .staffEntry:last-child { margin-bottom: 0; }
+            .staffEntry strong, .staffEntry span, .staffEntry small {
+              display: block;
+              margin: 0 0 2px;
+            }
+            .value { display: block; margin-top: 3px; }
+            .type, .status, .days {
+              color: #172033 !important;
+              background: transparent !important;
+              border: 0 !important;
+              padding: 0 !important;
+            }
+            @media screen {
+              body { padding: 18px; }
+            }
+          </style>
+        </head>
+        <body>
+          <h1>${escapeHtml(titulo)}</h1>
+          ${tabelaHTML}
+        </body>
+      </html>`);
+    janelaImpressao.document.close();
+
+    // Aguarda a montagem do documento antes de abrir a caixa "Salvar como PDF".
+    janelaImpressao.setTimeout(() => {
+      janelaImpressao.focus();
+      janelaImpressao.print();
+    }, 300);
   }, []);
 
   return (
     <main className="page">
       <header className="topbar">
         <div className="brand">
-          <div className="crest"><img src="/brasao-esfcex.png" alt="Brasão da ESFCEx" /></div>
+          <div
+            className="crest"
+            style={{
+              width: 56,
+              height: 56,
+              minWidth: 56,
+              flex: "0 0 56px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "hidden",
+            }}
+          >
+            <img
+              src="/brasao-esfcex.png"
+              alt="Brasão da ESFCEx"
+              style={{
+                display: "block",
+                width: "100%",
+                height: "100%",
+                maxWidth: "100%",
+                maxHeight: "100%",
+                objectFit: "contain",
+                objectPosition: "center",
+              }}
+            />
+          </div>
           <div><strong>ESFCEx</strong><small>ESCOLA DE SAÚDE E FORMAÇÃO COMPLEMENTAR DO EXÉRCITO</small></div>
         </div>
         <div className="publicTag"><ShieldCheck size={16} /> Consulta pública · Somente leitura</div>
